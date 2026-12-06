@@ -4,10 +4,8 @@ import argparse
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from scipy.stats import pearsonr
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import ShuffleSplit
 from sklearn.pipeline import Pipeline
 
@@ -23,10 +21,13 @@ POLLUTION_MODE_LABELS = {
 }
 
 
-def evaluate_holdout(X: pd.DataFrame, y: pd.Series, n_splits: int = 10, test_size: float = 0.2) -> pd.DataFrame:
-    """Run repeated random holdout validation with fold-isolated median imputation."""
+def evaluate_holdout(
+    X: pd.DataFrame, y: pd.Series, n_splits: int = 10, test_size: float = 0.2,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Predict each repeated holdout split with fold-isolated median imputation."""
     splitter = ShuffleSplit(n_splits=n_splits, test_size=test_size, random_state=RANDOM_STATE)
     rows = []
+    predictions = []
     for split_id, (train_idx, test_idx) in enumerate(splitter.split(X, y), start=1):
         pipe = Pipeline([
             ("imputer", SimpleImputer(strategy="median")),
@@ -34,15 +35,18 @@ def evaluate_holdout(X: pd.DataFrame, y: pd.Series, n_splits: int = 10, test_siz
         ])
         pipe.fit(X.iloc[train_idx], y.iloc[train_idx])
         pred = pipe.predict(X.iloc[test_idx])
-        r_val = float(pearsonr(y.iloc[test_idx], pred).statistic)
         rows.append({
             "split": split_id,
             "n_train": len(train_idx),
             "n_test": len(test_idx),
-            "pearson_r": r_val,
-            "rmse_ln": float(np.sqrt(mean_squared_error(y.iloc[test_idx], pred))),
         })
-    return pd.DataFrame(rows)
+        predictions.append(pd.DataFrame({
+            "split": split_id,
+            "training_row_index": X.index[test_idx],
+            "observed_ln": y.iloc[test_idx].to_numpy(),
+            "predicted_ln": pred,
+        }))
+    return pd.DataFrame(rows), pd.concat(predictions, ignore_index=True)
 
 
 def fit_full_model(X: pd.DataFrame, y: pd.Series) -> tuple[RandomForestRegressor, pd.Series]:
@@ -152,8 +156,9 @@ def main() -> None:
     X = df[MODEL_FEATURES].copy()
     y = df[TARGET_VARIABLE].astype(float)
 
-    cv_df = evaluate_holdout(X, y, n_splits=args.n_splits)
-    cv_df.to_csv(args.output_dir / "holdout_cv_metrics.csv", index=False)
+    split_df, pred_df = evaluate_holdout(X, y, n_splits=args.n_splits)
+    split_df.to_csv(args.output_dir / "holdout_split_summary.csv", index=False)
+    pred_df.to_csv(args.output_dir / "holdout_predictions.csv", index=False)
 
     model, medians = fit_full_model(X, y)
     imp_df = pd.DataFrame({
@@ -162,8 +167,7 @@ def main() -> None:
     }).sort_values("importance", ascending=False)
     imp_df.to_csv(args.output_dir / "feature_importance.csv", index=False)
 
-    print(f"Samples: {len(X)}, mean holdout Pearson r: {cv_df['pearson_r'].mean():.4f}, "
-          f"mean RMSE (log scale): {cv_df['rmse_ln'].mean():.4f}")
+    print(f"Samples: {len(X)}")
 
     if args.predict_csv is not None:
         feat_df = pd.read_csv(args.predict_csv)

@@ -86,12 +86,11 @@ def summarize_draws(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def compute_joint_diagnostics(groups: pd.DataFrame) -> dict:
-    """Compute joint watershed-hydrology correlation metrics (Extended Data Fig. 2c)."""
+    """Summarize pathway draws and the watershed-hydrology rank correlation."""
     tw = groups["Total_Watershed"]
     hy = groups["Hydrological"]
     return {
         "n_draws": int(len(groups)),
-        "pearson_r_watershed_hydrological": float(tw.corr(hy)),
         "spearman_rho_watershed_hydrological": float(tw.rank().corr(hy.rank())),
         "fishery_median_share_pct": float(groups["Fishery"].median()),
         "median_fishery_fraction_of_watershed": float((groups["Fishery"] / tw).median()),
@@ -175,7 +174,7 @@ def main() -> None:
     if args.summarize_archived:
         summary, diag = summarize_archived_draws(args.input_dir, args.output_dir)
         print(summary[["term", "median", "lower", "upper", "mcse_median"]].to_string(index=False))
-        print(f"Watershed-Hydrological Pearson r = {diag['pearson_r_watershed_hydrological']:.4f}")
+        print(f"Watershed–hydrology Spearman rho = {diag['spearman_rho_watershed_hydrological']:.4f}")
         return
 
     _, summary, diag = run_attribution(args.input_dir, args.output_dir, seed=args.seed)

@@ -4,10 +4,8 @@ import argparse
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from scipy.stats import pearsonr
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import GroupKFold, KFold
 from sklearn.neighbors import BallTree
 from sklearn.pipeline import Pipeline
@@ -32,8 +30,10 @@ def assign_dependency_groups(meta: pd.DataFrame, global_lakes: pd.DataFrame) -> 
     return out
 
 
-def run_grouped_cv(X: pd.DataFrame, y: pd.Series, groups: pd.Series, label: str, n_splits: int = 5) -> dict:
-    """Evaluate GroupKFold out-of-fold performance with in-fold median imputation."""
+def run_grouped_cv(
+    X: pd.DataFrame, y: pd.Series, groups: pd.Series, label: str, n_splits: int = 5,
+) -> tuple[dict, pd.DataFrame]:
+    """Predict each GroupKFold test set using medians estimated inside the fold."""
     splitter = GroupKFold(n_splits=n_splits)
     oof = np.full(len(y), np.nan, dtype=float)
     for train_idx, test_idx in splitter.split(X, y, groups=groups):
@@ -43,17 +43,24 @@ def run_grouped_cv(X: pd.DataFrame, y: pd.Series, groups: pd.Series, label: str,
         ])
         pipe.fit(X.iloc[train_idx], y.iloc[train_idx])
         oof[test_idx] = pipe.predict(X.iloc[test_idx])
-    return {
+    summary = {
         "grouping": label,
         "n_samples": int(len(y)),
         "n_groups": int(groups.nunique()),
-        "oof_pearson_r": float(pearsonr(y, oof).statistic),
-        "oof_rmse_ln": float(np.sqrt(mean_squared_error(y, oof))),
     }
+    predictions = pd.DataFrame({
+        "grouping": label,
+        "training_row_index": X.index,
+        "observed_ln": y.to_numpy(),
+        "predicted_ln": oof,
+    })
+    return summary, predictions
 
 
-def evaluate_subset(X: pd.DataFrame, y: pd.Series, mask: np.ndarray, label: str) -> dict:
-    """Evaluate 10-fold CV performance on a diagnostic training subset."""
+def evaluate_subset(
+    X: pd.DataFrame, y: pd.Series, mask: np.ndarray, label: str,
+) -> tuple[dict, pd.DataFrame]:
+    """Predict a diagnostic training subset using 10-fold CV."""
     Xs = X.loc[mask].reset_index(drop=True)
     ys = y.loc[mask].reset_index(drop=True)
     kf = KFold(n_splits=10, shuffle=True, random_state=RANDOM_STATE)
@@ -65,12 +72,14 @@ def evaluate_subset(X: pd.DataFrame, y: pd.Series, mask: np.ndarray, label: str)
         ])
         pipe.fit(Xs.iloc[tr], ys.iloc[tr])
         oof[te] = pipe.predict(Xs.iloc[te])
-    return {
+    summary = {"subset": label, "n_records": int(len(ys))}
+    predictions = pd.DataFrame({
         "subset": label,
-        "n_records": int(len(ys)),
-        "cv_pearson_r": float(pearsonr(ys, oof).statistic),
-        "cv_rmse_ln": float(np.sqrt(mean_squared_error(ys, oof))),
-    }
+        "training_row_index": X.loc[mask].index,
+        "observed_ln": ys.to_numpy(),
+        "predicted_ln": oof,
+    })
+    return summary, predictions
 
 
 def main() -> None:
@@ -90,13 +99,17 @@ def main() -> None:
     y = train_df[TARGET_VARIABLE].astype(float)
     groups_df = assign_dependency_groups(meta_df, global_df)
 
-    cv_rows = [
+    cv_results = [
         run_grouped_cv(X, y, groups_df["study_id"], "Study"),
         run_grouped_cv(X, y, groups_df["site_id"], "Sampling site"),
         run_grouped_cv(X, y, groups_df["lake_id"], "Lake"),
     ]
-    out_df = pd.DataFrame(cv_rows)
+    summaries, predictions = zip(*cv_results)
+    out_df = pd.DataFrame(summaries)
     out_df.to_csv(args.output_dir / "grouped_cv_summary.csv", index=False)
+    pd.concat(predictions, ignore_index=True).to_csv(
+        args.output_dir / "grouped_cv_predictions.csv", index=False,
+    )
     print(out_df.to_string(index=False))
 
 

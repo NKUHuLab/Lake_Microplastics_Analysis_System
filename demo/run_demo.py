@@ -222,14 +222,13 @@ def main() -> None:
     }
 
     pa_dir = data_dir / "module_inputs" / "pathway_attribution"
-    arch_sum, arch_diag = summarize_archived_draws(pa_dir, out_dir / "pathway_attribution")
+    arch_sum, _ = summarize_archived_draws(pa_dir, out_dir / "pathway_attribution")
     _, fresh_sum, fresh_diag = run_attribution(pa_dir, out_dir / "pathway_attribution")
     report["pathway_mc"] = {
         "n_draws": 10000,
         "archived_medians_pct": {k: float(v) for k, v in zip(arch_sum["term"], arch_sum["median"])},
         "resampled_medians_pct": {k: float(v) for k, v in zip(fresh_sum["term"], fresh_sum["median"])},
         "fishery_rank1_watershed_pct": round(fresh_diag["fishery_rank1_watershed_pct"], 2),
-        "archived_watershed_hydrology_r": round(arch_diag["pearson_r_watershed_hydrological"], 4),
     }
 
     tbm_df = run_amplification_ensemble(n_draws=1200, seed=42, output_dir=out_dir / "box_model")
