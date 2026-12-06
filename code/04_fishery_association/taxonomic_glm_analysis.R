@@ -16,6 +16,7 @@ out_dir <- if (length(args) >= 2L) args[2] else "outputs/fishery_association"
 dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 taxa_df <- read_csv(input_csv, show_col_types = FALSE) %>%
+  select(-any_of("r_squared")) %>%
   mutate(
     aqua_ci_low = aquaculture_coef - 1.96 * aquaculture_stderr,
     aqua_ci_high = aquaculture_coef + 1.96 * aquaculture_stderr,

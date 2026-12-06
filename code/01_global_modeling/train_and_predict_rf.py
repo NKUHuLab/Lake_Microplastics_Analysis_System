@@ -7,7 +7,7 @@ import pandas as pd
 from scipy.stats import pearsonr
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import ShuffleSplit
 from sklearn.pipeline import Pipeline
 
@@ -39,7 +39,6 @@ def evaluate_holdout(X: pd.DataFrame, y: pd.Series, n_splits: int = 10, test_siz
             "split": split_id,
             "n_train": len(train_idx),
             "n_test": len(test_idx),
-            "r2": float(r2_score(y.iloc[test_idx], pred)),
             "pearson_r": r_val,
             "rmse_ln": float(np.sqrt(mean_squared_error(y.iloc[test_idx], pred))),
         })
@@ -163,7 +162,8 @@ def main() -> None:
     }).sort_values("importance", ascending=False)
     imp_df.to_csv(args.output_dir / "feature_importance.csv", index=False)
 
-    print(f"Samples: {len(X)}, Mean holdout R2: {cv_df['r2'].mean():.4f}, Mean r: {cv_df['pearson_r'].mean():.4f}")
+    print(f"Samples: {len(X)}, mean holdout Pearson r: {cv_df['pearson_r'].mean():.4f}, "
+          f"mean RMSE (log scale): {cv_df['rmse_ln'].mean():.4f}")
 
     if args.predict_csv is not None:
         feat_df = pd.read_csv(args.predict_csv)

@@ -7,7 +7,7 @@ import pandas as pd
 from scipy.stats import pearsonr
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import mean_squared_error, r2_score
+from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import GroupKFold, KFold
 from sklearn.neighbors import BallTree
 from sklearn.pipeline import Pipeline
@@ -48,7 +48,6 @@ def run_grouped_cv(X: pd.DataFrame, y: pd.Series, groups: pd.Series, label: str,
         "n_samples": int(len(y)),
         "n_groups": int(groups.nunique()),
         "oof_pearson_r": float(pearsonr(y, oof).statistic),
-        "oof_r2": float(r2_score(y, oof)),
         "oof_rmse_ln": float(np.sqrt(mean_squared_error(y, oof))),
     }
 
@@ -70,7 +69,6 @@ def evaluate_subset(X: pd.DataFrame, y: pd.Series, mask: np.ndarray, label: str)
         "subset": label,
         "n_records": int(len(ys)),
         "cv_pearson_r": float(pearsonr(ys, oof).statistic),
-        "cv_r2": float(r2_score(ys, oof)),
         "cv_rmse_ln": float(np.sqrt(mean_squared_error(ys, oof))),
     }
 

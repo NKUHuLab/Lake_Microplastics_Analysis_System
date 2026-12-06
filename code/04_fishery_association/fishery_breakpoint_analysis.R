@@ -36,12 +36,9 @@ dat <- raw %>%
 fit_sector <- function(df, x_col, y_col, n_psi, label) {
   fml <- as.formula(paste(y_col, "~", x_col))
   lm_fit <- lm(fml, data = df)
-  sm <- summary(lm_fit)
-  loess_fit <- loess(fml, data = df, span = 0.75)
-  y_obs <- df[[y_col]]
-  pseudo_r2 <- 1 - sum(resid(loess_fit)^2) / sum((y_obs - mean(y_obs))^2)
+  ols_p_value <- anova(lm_fit)[["Pr(>F)"]][1]
 
-  seg_df <- data.frame(x = df[[x_col]], y = y_obs)
+  seg_df <- data.frame(x = df[[x_col]], y = df[[y_col]])
   set.seed(42)
   seg_fit <- tryCatch(segmented(lm(y ~ x, data = seg_df), seg.Z = ~x, npsi = n_psi), error = function(e) NULL)
   bps <- if (!is.null(seg_fit) && length(seg_fit$psi) > 0) paste(round(seg_fit$psi[, "Est."], 4), collapse = "; ") else NA_character_
@@ -51,9 +48,7 @@ fit_sector <- function(df, x_col, y_col, n_psi, label) {
     n_countries = nrow(df),
     ols_slope = unname(coef(lm_fit)[2]),
     ols_intercept = unname(coef(lm_fit)[1]),
-    ols_r2 = sm$r.squared,
-    ols_p = pf(sm$fstatistic[1], sm$fstatistic[2], sm$fstatistic[3], lower.tail = FALSE),
-    loess_pseudo_r2 = pseudo_r2,
+    ols_p = ols_p_value,
     breakpoints_log10 = bps
   )
 }

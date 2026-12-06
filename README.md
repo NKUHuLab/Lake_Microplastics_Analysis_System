@@ -45,7 +45,7 @@ The biota scripts fit the ingestion models in Fig. 4f, Extended Data Fig. 5 and 
 | [Species exposure and ingestion](code/05_species_exposure_biota/) | `species_exposure_metrics.py --risk-csv` summarizes the archived lake-level indices. The module also contains the polygon-overlay function for source geometries. |
 | [Mitigation](code/06_mitigation_optimization/) | `mitigation_summary_stats.py` reads the archived concentration changes, risk scores and portfolio geometries. `ga_mitigation_optimizer.py` additionally requires Geatpy, the fitted model and the lake constraint matrix. |
 
-Use `--help` on the Python analysis scripts for argument names. Full model refits and spatial overlays require assembled inputs, including the historical 22-predictor training and global prediction matrices. The archive supplies the resulting predictions and indices. The input sources below cover the upstream data used in these analyses.
+Random-forest validation reports Pearson `r` and RMSE on the natural-log scale. Use `--help` on the Python analysis scripts for argument names. Full model refits and spatial overlays require assembled inputs, including the historical 22-predictor training and global prediction matrices. The archive supplies the resulting predictions and indices. The input sources below cover the upstream data used in these analyses.
 
 ## Upstream data
 

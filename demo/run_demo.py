@@ -110,7 +110,6 @@ def check_fao_fishery_ols(data_dir: Path, out_dir: Path) -> dict:
             "n_countries": int(mask.sum()),
             "ols_intercept": float(lr.intercept),
             "ols_slope": float(lr.slope),
-            "ols_r2": float(lr.rvalue ** 2),
             "ols_p_value": float(lr.pvalue),
         })
     df = pd.DataFrame(rows)
@@ -263,7 +262,6 @@ def main() -> None:
     cnei_trends.to_csv(out_dir / "species_exposure" / "cnei_richness_ols_trends.csv", index=False)
     report["species_exposure"] = {
         "positive_acr_totals": dict(zip(acr_tbl["iucn_category"], acr_tbl["sum_positive_acr"].round(2))),
-        "cnei_ols_r2": dict(zip(cnei_trends["iucn_category"], cnei_trends["r_squared"].round(4))),
         "cnei_ols_p_values": dict(zip(cnei_trends["iucn_category"], cnei_trends["p_value_two_sided"].round(6))),
     }
 

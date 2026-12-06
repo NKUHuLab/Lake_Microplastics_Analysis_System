@@ -105,7 +105,6 @@ def summarize_cnei_richness_trends(risk_df: pd.DataFrame) -> tuple[pd.DataFrame,
             "n_bins": int(len(valid_x)),
             "ols_slope": float(lr.slope),
             "ols_intercept": float(lr.intercept),
-            "r_squared": float(lr.rvalue ** 2),
             "p_value_two_sided": float(lr.pvalue),
             "slope_stderr": float(lr.stderr),
         })
