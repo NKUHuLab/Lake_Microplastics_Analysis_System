@@ -1,0 +1,11 @@
+R 4.3.2
+
+# Organismal ingestion ZINB-GLMM scripts
+tidyverse 2.0.0
+glmmTMB 1.1.10
+TMB 1.9.15
+broom.mixed 0.2.9.6
+
+# Country-level fishery breakpoint and taxon GLM scripts
+segmented 2.1.4
+patchwork 1.3.2

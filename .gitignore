@@ -1,4 +1,7 @@
-__pycache__/
-*.pyc
-outputs/
 .venv/
+__pycache__/
+*.py[cod]
+outputs/
+demo_outputs/
+.Rhistory
+.RData
