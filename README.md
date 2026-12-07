@@ -2,7 +2,7 @@
 
 Analysis code for *Estimating the global lake microplastic reservoir links intensive aquaculture to freshwater species threats*.
 
-Download and extract the [study archive](https://doi.org/10.5281/zenodo.24837452). Its data dictionary defines the fields, units and model outputs. In the commands below, replace `/path/to/archive` with the directory that contains `data/` and `source_data/`.
+Download the study files from [Zenodo](https://doi.org/10.5281/zenodo.24837452). Follow the README and file index in that record to assemble the data directories. Its data dictionary defines the fields, units and model outputs. In the commands below, replace `/path/to/archive` with the directory that contains `data/` and `source_data/`.
 
 ## Python
 
